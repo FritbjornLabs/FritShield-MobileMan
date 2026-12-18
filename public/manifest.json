@@ -1,0 +1,24 @@
+{
+  "short_name": "MobileMan",
+  "name": "FritShield MobileMan Companion",
+  "description": "Standalone PWA companion for FritNet Host Hive telemetry, Ed25519 SSH pairing, and local node reporting.",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ],
+  "start_url": "./",
+  "scope": "./",
+  "background_color": "#030712",
+  "theme_color": "#10b981",
+  "display": "standalone"
+}
