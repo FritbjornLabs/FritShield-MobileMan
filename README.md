@@ -2,7 +2,7 @@
 
 Secure **TypeScript Progressive Web App (PWA) / Mobile Companion** for the FritShield Suite. 
 
-FritShield-MobileMan enables mobile devices, tablets, and operator laptops on the local network (`192.168.12.0/24` or mesh VPN) to securely connect to the FritShield Host Hub (`:8790`) and individual nodes (`fritnet-node`) via **Ed25519-authenticated SSH/HTTPS tunnels** and cryptographic pairing keys, functioning as an active secure node on the network.
+FritShield-MobileMan enables mobile devices, tablets, and operator laptops on the local network (IP or mesh VPN) to securely connect to the FritShield Host Hub (`:8790`) and individual nodes (`fritnet-node`) via **Ed25519-authenticated SSH/HTTPS tunnels** and cryptographic pairing keys, functioning as an active secure node on the network.
 
 ---
 
