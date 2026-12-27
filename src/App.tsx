@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Shield, Server, Cpu, Wifi, Key, Lock, CheckCircle2, RefreshCw, Terminal, Download, Smartphone } from 'lucide-react';
+import WanTab from './WanTab';
 
 interface NodeInfo {
   node_id: string;
@@ -20,7 +21,7 @@ export default function App() {
   const [nodeId, setNodeId] = useState<string>('mobileman-client-' + Math.floor(Math.random() * 8999 + 1000));
   const [status, setStatus] = useState<string>('Ready for Pairing');
   const [nodes, setNodes] = useState<NodeInfo[]>([]);
-  const [activeTab, setActiveTab] = useState<'fleet' | 'pairing' | 'terminal' | 'install'>('install');
+  const [activeTab, setActiveTab] = useState<'fleet' | 'pairing' | 'terminal' | 'install' | 'wan'>('install');
   const [installPrompt, setInstallPrompt] = useState<any>(null);
 
   useEffect(() => {
@@ -112,6 +113,12 @@ export default function App() {
             className={`pb-2 text-sm font-medium border-b-2 transition ${activeTab === 'pairing' ? 'border-emerald-400 text-emerald-400' : 'border-transparent text-slate-400 hover:text-slate-200'}`}
           >
             SSH Pairing & Node Enroll
+          </button>
+          <button
+            onClick={() => setActiveTab('wan')}
+            className={`pb-2 text-sm font-medium border-b-2 transition ${activeTab === 'wan' ? 'border-sky-400 text-sky-400' : 'border-transparent text-slate-400 hover:text-slate-200'}`}
+          >
+            WAN Report (Read-Only)
           </button>
           {paired && (
             <>
@@ -279,6 +286,7 @@ export default function App() {
             </div>
           </div>
         )}
+        {activeTab === 'wan' && <WanTab />}
       </main>
     </div>
   );
