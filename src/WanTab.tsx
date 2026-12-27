@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Globe, ShieldCheck, ShieldAlert, RefreshCw, Server, AlertTriangle } from 'lucide-react';
+import { Globe, ShieldCheck, ShieldAlert, RefreshCw, Server, AlertTriangle, Bell } from 'lucide-react';
 import {
   fetchVerifiedWanEndpoint,
+  registerWanWebPush,
   WanEventItem,
   WanNodeItem,
   WanStatusData,
@@ -12,6 +13,8 @@ export default function WanTab() {
   const [deviceId, setDeviceId] = useState<string>('');
   const [deviceKey, setDeviceKey] = useState<string>('');
   const [hostPubkeyB64, setHostPubkeyB64] = useState<string>('');
+  const [vapidPubkey, setVapidPubkey] = useState<string>('');
+  const [pushStatus, setPushStatus] = useState<string>('');
 
   const [autoPoll, setAutoPoll] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
@@ -148,6 +151,38 @@ export default function WanTab() {
               placeholder="pinned during LAN pairing"
               className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-slate-200"
             />
+          </label>
+          <label className="space-y-1 sm:col-span-2">
+            <span className="text-slate-400">Relay VAPID Public Key (Optional — for generic wake-up push alerts)</span>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={vapidPubkey}
+                onChange={(e) => setVapidPubkey(e.target.value)}
+                placeholder="VAPID public key from your self-hosted relay"
+                className="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-slate-200"
+              />
+              <button
+                type="button"
+                disabled={!isConfigured || !vapidPubkey.trim()}
+                onClick={async () => {
+                  setPushStatus('Registering wake-up push...');
+                  const res = await registerWanWebPush({
+                    relayBaseUrl: relayUrl.trim(),
+                    vapidPublicKey: vapidPubkey.trim(),
+                    deviceId: deviceId.trim(),
+                    deviceHmacKey: deviceKey.trim(),
+                    hostPubkeyB64: hostPubkeyB64.trim(),
+                  });
+                  setPushStatus(res.ok ? 'Wake-up push enabled (generic lock-screen-safe alerts only).' : `Push failed: ${res.error}`);
+                }}
+                className="bg-emerald-700 hover:bg-emerald-600 disabled:opacity-40 text-white text-xs px-3 py-1.5 rounded-lg inline-flex items-center space-x-1.5 shrink-0 transition"
+              >
+                <Bell className="w-3.5 h-3.5" />
+                <span>Enable Push</span>
+              </button>
+            </div>
+            {pushStatus && <p className="text-[11px] font-mono text-emerald-300">{pushStatus}</p>}
           </label>
         </div>
 

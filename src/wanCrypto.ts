@@ -206,3 +206,77 @@ export async function fetchVerifiedWanEndpoint<T>(params: {
   }
   return { ok: true, data: envelope.data, hostFingerprint: envelope.host_fingerprint };
 }
+
+function urlBase64ToUint8Array(base64String: string): Uint8Array {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  return base64ToBytes(base64);
+}
+
+export async function registerWanWebPush(params: {
+  relayBaseUrl: string;
+  vapidPublicKey: string;
+  deviceId: string;
+  deviceHmacKey: string;
+  hostPubkeyB64: string;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    return { ok: false, error: 'Web Push is not supported in this browser.' };
+  }
+  const base = params.relayBaseUrl.trim().replace(/\/+$/, '');
+  if (!base.startsWith('https://')) {
+    return { ok: false, error: 'Relay URL must use https://.' };
+  }
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') {
+    return { ok: false, error: 'Notification permission was not granted.' };
+  }
+  const reg = await navigator.serviceWorker.register('/sw.js');
+  const sub = await reg.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: urlBase64ToUint8Array(params.vapidPublicKey.trim()),
+  });
+  const subJson = sub.toJSON();
+  const body: Record<string, unknown> = {
+    endpoint: subJson.endpoint || '',
+    keys: subJson.keys || {},
+  };
+
+  const nonce = generateNonceHex(16);
+  const timestamp = Date.now() / 1000;
+  const sig = await signWanDeviceRequest({
+    method: 'POST',
+    route: '/wan/v1/push/register',
+    deviceId: params.deviceId,
+    nonce,
+    timestamp,
+    body,
+    deviceHmacKey: params.deviceHmacKey,
+  });
+
+  const resp = await fetch(`${base}/wan/v1/push/register`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-FS-Device-Id': params.deviceId,
+      'X-FS-Nonce': nonce,
+      'X-FS-Timestamp': String(Math.round(timestamp * 1000) / 1000),
+      'X-FS-Signature': sig,
+    },
+    body: JSON.stringify(body),
+    cache: 'no-store',
+  });
+  const rawJson = await resp.json();
+  if (!resp.ok) {
+    return { ok: false, error: String(rawJson?.error || `HTTP ${resp.status}`) };
+  }
+  const check = await verifyWanHostResponse(rawJson as SignedWanEnvelope, {
+    hostPubkeyB64: params.hostPubkeyB64,
+    expectedRequestNonce: nonce,
+    expectedDeviceId: params.deviceId,
+  });
+  if (!check.ok) {
+    return { ok: false, error: `UNVERIFIED push registration response (${check.reason})` };
+  }
+  return { ok: true };
+}
